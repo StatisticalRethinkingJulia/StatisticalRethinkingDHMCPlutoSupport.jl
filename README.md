@@ -53,8 +53,10 @@ Always available after `using StatisticalRethinkingDHMCPlutoSupport`:
 
   | Function | Does | Stan counterpart |
   |---|---|---|
-  | `dhmc_sample(model, t; ndraws, nchains, rng, warmup_stages)` | NUTS on a callable model with TransformVariables.jl transformation `t`, several chains | `stan(m, Sample(); data)` |
+  | `dhmc_sample(model, t; ndraws, nchains, rng, warmup_stages, init)` | NUTS on a callable model with TransformVariables.jl transformation `t`, several chains | `stan(m, Sample(); data, init)` |
+  | `dhmc_quap(model, t; init)` | quadratic approximation: posterior mode and covariance; `distr(q)`, `posterior_df(q; draws)`, `quap_summary(q)` | `quap(m; data, init)` |
   | `posterior_df(r)` | draws as a DataFrame with Stan-style column names (`mu`, `b.1`, `S.1.2`) | `posterior_df(fit)` |
+  | `draws_array(r)` | draws × chains × parameter elements, e.g. for MCMCChains | |
   | `dhmc_summary(r)` | mean, sd, bulk ESS and R̂ per parameter element | `fit_summary(fit)` |
   | `tree_summary(r)` | acceptance rate, tree depth, divergences | CmdStan's diagnostics |
   | `pointwise_loglik(f, r)` | draws × observations log likelihood for `compare_models`, `psisloo`, `waic` | `log_lik` in `generated quantities` |

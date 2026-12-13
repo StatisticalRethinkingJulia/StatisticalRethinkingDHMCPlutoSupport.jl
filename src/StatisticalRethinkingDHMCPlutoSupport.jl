@@ -9,7 +9,8 @@ The functions were taken from StatisticalRethinking.jl and
 RegressionAndOtherStories.jl, so the notebooks only need this one package.
 It re-exports DynamicHMC.jl, TransformVariables.jl and the LogDensityProblems
 packages a translated model needs, and adds `dhmc_sample`, `posterior_df`,
-`dhmc_summary`, `tree_summary`, `pointwise_loglik` and Stan-style log
+`dhmc_summary`, `tree_summary`, `pointwise_loglik`, `dhmc_quap` (the quadratic
+approximation, as rethinking's `quap()`) and Stan-style log
 probability functions (`binomial_logit_lpmf`, …) on top of them.
 
 It also re-exports CmdStan.jl, so a notebook can run the Stan version of a
@@ -34,6 +35,7 @@ using SpecialFunctions: loggamma, logabsbinomial
 using LogDensityProblemsAD: ADgradient
 using MCMCDiagnosticTools: ess_rhat
 import ForwardDiff
+import Optim
 using CategoricalArrays: CategoricalArrays
 using DocStringExtensions: SIGNATURES
 
@@ -84,6 +86,7 @@ include("dhmc/sampling.jl")
 include("dhmc/results.jl")
 include("dhmc/compare.jl")
 include("dhmc/lpmf.jl")
+include("dhmc/quap.jl")
 
 # Internal utilities for the plotting extensions
 include("utilities/bin_vector.jl")
@@ -110,6 +113,10 @@ export
     notebook_layout,
     DHMCResult,
     dhmc_sample,
+    draws_array,
+    DHMCQuap,
+    dhmc_quap,
+    quap_summary,
     dhmc_summary,
     tree_summary,
     compare_posteriors,

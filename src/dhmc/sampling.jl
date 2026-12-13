@@ -13,7 +13,7 @@ end
 """
     dhmc_sample(model, t; ndraws = 1000, nchains = 4, rng = default_rng(),
                 ad = :ForwardDiff, reporter = NoProgressReport(),
-                warmup_stages = default_warmup_stages()) -> DHMCResult
+                warmup_stages = default_warmup_stages(), init = nothing) -> DHMCResult
 
 Sample `model` (a callable returning the log density for a NamedTuple of
 parameters) with DynamicHMC's NUTS, using transformation `t` for the
@@ -21,13 +21,19 @@ constraints. The Jacobian of `t` is added by `TransformedLogDensity`, so the
 model itself is written on the constrained scale, as in Stan.
 
 Chains run one after another; `ndraws` is per chain, after warmup.
+
+`init` is a NamedTuple of starting values for the parameters, as Stan's
+`init`; every chain starts there. By default DynamicHMC draws a random starting
+point on the unconstrained scale for each chain.
 """
 function dhmc_sample(model, t; ndraws::Integer = 1000, nchains::Integer = 4,
         rng::AbstractRNG = Random.default_rng(), ad = :ForwardDiff,
         reporter = NoProgressReport(),
-        warmup_stages = default_warmup_stages())
+        warmup_stages = default_warmup_stages(), init = nothing)
     ∇ℓ = ADgradient(ad, TransformedLogDensity(t, model))
-    chains = [mcmc_with_warmup(rng, ∇ℓ, ndraws; reporter, warmup_stages)
+    initialization = isnothing(init) ? () :
+        (q = collect(Float64, TransformVariables.inverse(t, init)),)
+    chains = [mcmc_with_warmup(rng, ∇ℓ, ndraws; reporter, warmup_stages, initialization)
               for _ in 1:nchains]
     x = first(chains).posterior_matrix[:, 1]
     names = flat_names(TransformVariables.transform(t, x))

@@ -55,6 +55,37 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
         @test compare_posteriors(p1, p2, [:a]).parameters == ["a.1"]
     end
 
+    @testset "dhmc_quap" begin
+        # Globe tossing (chapter 2): mode 6/9, sd 0.157 as in the book
+        globe(θ) = logpdf(Uniform(0, 1), θ.p) + logpdf(Binomial(9, θ.p; check_args = false), 6)
+        q = dhmc_quap(globe, as((p = as𝕀,)))
+        @test q.converged
+        @test q.mode[1] ≈ 2 / 3 atol = 1e-5
+        @test sqrt(q.vcov[1, 1]) ≈ 0.157 atol = 0.001
+        @test distr(q) isa Normal
+        @test size(posterior_df(q; draws = 10)) == (10, 1)
+
+        # m4.1 (chapter 4): book: mu 154.61 (sd 0.41), sigma 7.73 (sd 0.29)
+        howell = CSV.read(sr_datadir("Howell1.csv"), DataFrame)
+        h = howell[howell.age .>= 18, :height]
+        m4_1(θ) = logpdf(Normal(178, 20), θ.mu) + logpdf(Uniform(0, 50), θ.sigma) +
+            loglikelihood(Normal(θ.mu, θ.sigma), h)
+        q = dhmc_quap(m4_1, as((mu = asℝ, sigma = as(Real, 0, 50))); init = (mu = 170.0, sigma = 10.0))
+        @test q.names == ["mu", "sigma"]
+        @test q.mode ≈ [154.61, 7.73] atol = 0.01
+        @test sqrt.([q.vcov[1, 1], q.vcov[2, 2]]) ≈ [0.41, 0.29] atol = 0.01
+        @test distr(q) isa MvNormal
+        @test quap_summary(q).parameters == ["mu", "sigma"]
+        @test occursin("Quadratic approximation", sprint(show, MIME"text/plain"(), q))
+
+        r_init = dhmc_sample(m, t; ndraws = 200, nchains = 1, rng = Xoshiro(3),
+            init = (mu = 3.0, sigma = 1.0, b = [0.0, 0.0]))
+        @test mean(posterior_df(r_init).mu) ≈ 3 atol = 0.5
+
+        A = draws_array(r)
+        @test size(A) == (500, 2, 4)
+    end
+
     if haskey(ENV, "CMDSTAN")
         @testset "Same posterior as Stan" begin
             stan_model = "
