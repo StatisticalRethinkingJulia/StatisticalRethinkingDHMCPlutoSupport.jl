@@ -75,6 +75,18 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
         @test q.mode ≈ [154.61, 7.73] atol = 0.01
         @test sqrt.([q.vcov[1, 1], q.vcov[2, 2]]) ≈ [0.41, 0.29] atol = 0.01
         @test distr(q) isa MvNormal
+
+        # m4.3 (chapter 4): from this init, optimizing without the Jacobian
+        # alone stops at the bound sigma = 50. Book: a 154.60 (0.27),
+        # b 0.90 (0.04), sigma 5.07 (0.19)
+        w = howell[howell.age .>= 18, :weight]; x̄ = mean(w)
+        m4_3(θ) = logpdf(Normal(178, 20), θ.a) + logpdf(LogNormal(0, 1), θ.b) +
+            logpdf(Uniform(0, 50), θ.sigma) +
+            sum(logpdf(Normal(θ.a + θ.b * (w[i] - x̄), θ.sigma), h[i]) for i in eachindex(h))
+        q3 = dhmc_quap(m4_3, as((a = asℝ, b = asℝ₊, sigma = as(Real, 0, 50)));
+            init = (a = 178.0, b = 1.0, sigma = 10.0))
+        @test q3.mode ≈ [154.60, 0.90, 5.07] atol = 0.01
+        @test sqrt.([q3.vcov[i, i] for i in 1:3]) ≈ [0.27, 0.04, 0.19] atol = 0.005
         @test quap_summary(q).parameters == ["mu", "sigma"]
         @test occursin("Quadratic approximation", sprint(show, MIME"text/plain"(), q))
 

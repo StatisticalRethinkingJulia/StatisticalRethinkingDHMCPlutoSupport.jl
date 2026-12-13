@@ -50,7 +50,18 @@ function dhmc_quap(model, t; init = nothing)
     g!(G, x) = ForwardDiff.gradient!(G, f, x)
     x0 = isnothing(init) ? zeros(TransformVariables.dimension(t)) :
         collect(Float64, TransformVariables.inverse(t, init))
-    res = Optim.optimize(f, g!, x0, Optim.LBFGS())
+    # Step 1, with the log Jacobian of t: it goes to -Inf at the bounds of a
+    # constrained parameter, which keeps the optimizer away from them. Without
+    # it the log density is flat far out on the unconstrained scale, where
+    # the optimizer can stop with a zero gradient at a bound.
+    function fj(x)
+        θ, logjac = TransformVariables.transform_and_logjac(t, x)
+        -(model(θ) + logjac)
+    end
+    gj!(G, x) = ForwardDiff.gradient!(G, fj, x)
+    x1 = Optim.minimizer(Optim.optimize(fj, gj!, x0, Optim.LBFGS()))
+    # Step 2, without the Jacobian, from there: the mode of the parameters
+    res = Optim.optimize(f, g!, x1, Optim.LBFGS())
     x̂ = Optim.minimizer(res)
     # Covariance on the unconstrained scale, mapped to the parameters with the
     # Jacobian of the transformation. At the mode the gradient is zero, so this
