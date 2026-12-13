@@ -1,0 +1,86 @@
+# Sampling a translated model with DynamicHMC.jl, and the diagnostics of the result.
+
+"""
+The result of [`dhmc_sample`](@ref): the transformation, the parameter names
+in Stan's column order and one DynamicHMC result per chain.
+"""
+struct DHMCResult{T,R}
+    transformation::T
+    names::Vector{String}
+    chains::Vector{R}
+end
+
+"""
+    dhmc_sample(model, t; ndraws = 1000, nchains = 4, rng = default_rng(),
+                ad = :ForwardDiff, reporter = NoProgressReport(),
+                warmup_stages = default_warmup_stages()) -> DHMCResult
+
+Sample `model` (a callable returning the log density for a NamedTuple of
+parameters) with DynamicHMC's NUTS, using transformation `t` for the
+constraints. The Jacobian of `t` is added by `TransformedLogDensity`, so the
+model itself is written on the constrained scale, as in Stan.
+
+Chains run one after another; `ndraws` is per chain, after warmup.
+"""
+function dhmc_sample(model, t; ndraws::Integer = 1000, nchains::Integer = 4,
+        rng::AbstractRNG = Random.default_rng(), ad = :ForwardDiff,
+        reporter = NoProgressReport(),
+        warmup_stages = default_warmup_stages())
+    ∇ℓ = ADgradient(ad, TransformedLogDensity(t, model))
+    chains = [mcmc_with_warmup(rng, ∇ℓ, ndraws; reporter, warmup_stages)
+              for _ in 1:nchains]
+    x = first(chains).posterior_matrix[:, 1]
+    names = flat_names(TransformVariables.transform(t, x))
+    DHMCResult(t, names, chains)
+end
+
+# Stan-style column names: "mu", "b.1", "S.1.2" (column-major, like CmdStan).
+flat_names(θ::NamedTuple) =
+    reduce(vcat, [flat_names(string(k), v) for (k, v) in pairs(θ)]; init = String[])
+flat_names(name, ::Real) = [name]
+flat_names(name, v::AbstractArray) =
+    [join((name, Tuple(i)...), ".") for i in vec(CartesianIndices(v))]
+
+flat_values(θ::NamedTuple) =
+    reduce(vcat, [flat_values(v) for v in values(θ)]; init = Float64[])
+flat_values(x::Real) = [x]
+flat_values(v::AbstractArray) = vec(collect(v))
+
+"""
+    draws_array(r::DHMCResult) -> Array{Float64,3}
+
+The draws on the constrained scale as a `draws × chains × parameters` array,
+parameters in the order of `r.names`.
+"""
+function draws_array(r::DHMCResult)
+    nd = size(first(r.chains).posterior_matrix, 2)
+    A = Array{Float64}(undef, nd, length(r.chains), length(r.names))
+    for (c, ch) in enumerate(r.chains), d in 1:nd
+        A[d, c, :] = flat_values(TransformVariables.transform(r.transformation, ch.posterior_matrix[:, d]))
+    end
+    A
+end
+
+"""
+    dhmc_summary(r::DHMCResult) -> DataFrame
+
+Mean, standard deviation, bulk ESS and R̂ per parameter element.
+"""
+function dhmc_summary(r::DHMCResult)
+    A = draws_array(r)
+    res = ess_rhat(A)
+    DataFrame(parameters = r.names,
+              mean = vec(mean(A; dims = (1, 2))),
+              std = [std(vec(A[:, :, p])) for p in axes(A, 3)],
+              ess = res.ess, rhat = res.rhat)
+end
+
+"""
+    tree_summary(r::DHMCResult)
+
+DynamicHMC's summary of the NUTS tree statistics (acceptance rate, tree
+depth, divergences), over all chains.
+"""
+tree_summary(r::DHMCResult) =
+    DynamicHMC.Diagnostics.summarize_tree_statistics(
+        reduce(vcat, [ch.tree_statistics for ch in r.chains]))
