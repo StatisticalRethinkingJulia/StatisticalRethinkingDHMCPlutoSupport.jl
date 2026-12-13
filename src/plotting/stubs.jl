@@ -39,6 +39,26 @@ function plot_model_coef(p::Pair{String, DataFrame}, pars::Vector{Symbol};
   plot_model_coef(s, pars; mnames=[mname], fig, title, labels)
 end
 
+"""
+    plot_model_coef(models::Vector{<:Pair{String, DataFrame}}, pars; fig = "", title = "", labels = nothing)
+
+Compare the coefficients `pars` of several models, each given as
+`name => draws`, e.g. `["m5.1" => post5_1_df, "m5.2" => post5_2_df]`. The
+DataFrame version of the method for a vector of Stan fits. Model names are
+shortened to 9 characters.
+"""
+function plot_model_coef(models::Vector{<:Pair{String, DataFrame}}, pars::Vector{Symbol};
+    fig="", title="", labels=nothing)
+  s = Vector{NamedTuple}(undef, length(models))
+  for (i, (_, df)) in enumerate(models)
+    m, l, u = estimparam(df)
+    s[i] = NamedTuple(Symbol(par) => (mean = m[j], lower = l[j], upper = u[j])
+      for (j, par) in enumerate(names(df)))
+  end
+  mnames = [first(name, 9) for (name, _) in models]
+  plot_model_coef(s, pars; mnames, fig, title, labels)
+end
+
 
 """
 

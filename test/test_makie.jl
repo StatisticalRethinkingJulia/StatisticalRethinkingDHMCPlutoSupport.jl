@@ -25,6 +25,14 @@ using CairoMakie
     @test f isa Figure
 end
 
+@testset "plot_model_coef with several DataFrames" begin
+    df1 = DataFrame(a = randn(100), b = randn(100))
+    df2 = DataFrame(a = randn(100), c = randn(100))
+    s, f = plot_model_coef(["m1" => df1, "a_long_model_name" => df2], [:a, :b])
+    @test length(s) == 2
+    @test f isa Figure
+end
+
 @testset "plot_model_coef with a long model name" begin
     # label padding used to be negative here (ArgumentError from repeat)
     df = DataFrame(a = randn(100))
