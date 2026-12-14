@@ -52,9 +52,9 @@ end
 # Stan-style column names: "mu", "b.1", "S.1.2" (column-major, like CmdStan).
 flat_names(θ::NamedTuple) =
     reduce(vcat, [flat_names(string(k), v) for (k, v) in pairs(θ)]; init = String[])
-flat_names(name, ::Real) = [name]
+flat_names(name, ::Real) = String[name]
 flat_names(name, v::AbstractArray) =
-    [join((name, Tuple(i)...), ".") for i in vec(CartesianIndices(v))]
+    String[join((name, Tuple(i)...), ".") for i in vec(CartesianIndices(v))]
 
 flat_values(θ::NamedTuple) =
     reduce(vcat, [flat_values(v) for v in values(θ)]; init = Float64[])

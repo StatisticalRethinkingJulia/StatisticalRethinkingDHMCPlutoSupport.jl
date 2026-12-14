@@ -34,6 +34,13 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
     # Stan-style names for matrices: column-major, as in CmdStan
     θ = TransformVariables.transform(as((S = as(Array, 2, 2),)), zeros(4))
     @test StatisticalRethinkingDHMCPlutoSupport.flat_names(θ) == ["S.1.1", "S.2.1", "S.1.2", "S.2.2"]
+    # an empty vector parameter (e.g. no slopes) has no names, and the names stay Strings
+    θ0 = TransformVariables.transform(as((a = asℝ, b = as(Vector, 0))), zeros(1))
+    @test StatisticalRethinkingDHMCPlutoSupport.flat_names(θ0) == ["a"]
+    @test StatisticalRethinkingDHMCPlutoSupport.flat_names(θ0) isa Vector{String}
+    q0 = dhmc_quap(θ -> logpdf(Normal(θ.a, 1), 0.5), as((a = asℝ, b = as(Vector, 0))))
+    @test q0.names == ["a"]
+    @test q0.mode[1] ≈ 0.5 atol = 1e-6
 
     @testset "pointwise_loglik" begin
         ll = pointwise_loglik(θ -> loglik_terms(m, θ), r)
