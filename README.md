@@ -9,7 +9,8 @@ which work through *Statistical Rethinking* (2nd edition) with Pluto, using
 translations of the Stan models in
 [StatisticalRethinkingCmdStanPluto.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingCmdStanPluto.jl);
 Stan (through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl) v7) remains available to
-check a translation against the original.
+check a translation against the original: CmdStan.jl is a weak dependency, loaded only
+when a notebook compares with Stan (`using CmdStan`).
 
 This package started as a copy of
 [StatisticalRethinkingCmdStanPlutoSupport.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingCmdStanPlutoSupport.jl):
@@ -30,8 +31,9 @@ $ cd ~/.julia/dev
 $ git clone https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl.git StatisticalRethinkingDHMCPlutoSupport
 ```
 
-This package needs Julia 1.11 or later. Running the Stan version of a model also needs a
-CmdStan installation (≥ 2.40); see the CmdStan.jl README. The DynamicHMC.jl models do not.
+This package needs Julia 1.11 or later. Running the Stan version of a model also needs
+CmdStan.jl in the active environment, `using CmdStan`, and a CmdStan installation (≥ 2.40);
+see the CmdStan.jl README. The DynamicHMC.jl models need neither.
 
 ## Contents
 
@@ -65,24 +67,33 @@ Always available after `using StatisticalRethinkingDHMCPlutoSupport`:
   | `binomial_logit_lpmf`, `poisson_log_lpmf`, `categorical_logit_lpmf`, `neg_binomial_2_log_lpmf`, `ordered_logistic_lpmf` | numerically stable log probabilities on the scale of the linear predictor | the Stan functions of the same name |
   | `OrderedVector(n)` | TransformVariables transformation to an increasing vector | Stan's `ordered[n]` |
   | `compare_posteriors(post, post_stan)` | means and sds of two posteriors side by side | |
-  | `compare_with_stan(name, prog, data, post; method, params, kwargs...)` | compiles and runs the Stan program, compares with `post`; also returns the elapsed times (`dhmc_s`, `stan_s`, `stan_chains_s`, `stan_compile_s`) | |
+  | `compare_with_stan(name, prog, data, post; method, params, kwargs...)` | (needs `using CmdStan`) compiles and runs the Stan program, compares with `post`; also returns the elapsed times (`dhmc_s`, `stan_s`, `stan_chains_s`, `stan_compile_s`) | |
   | `dhmc_elapsed(r)`, `dhmc_elapsed(post)` | elapsed time of a DynamicHMC run (kept as metadata of `posterior_df(r)`) | |
 
   Also exported: `logsumexp`, `log1pexp` and `softmax` (from StatsFuns).
 
-* Shared notebook code on top of CmdStan.jl:
+* Shared notebook code:
+
+  | Function | Does | Replaces (Stan.jl v10) |
+  |---|---|---|
+  | `summary_value(ms, :a, :mean)` | one statistic for one parameter from a `fit_summary`/`model_summary` table | `ms[:a, :mean]` |
+  | `notebook_layout(; left, right)` | the page-width `<style>` cell | the `html"<style>…"` cell |
+
+* With CmdStan.jl loaded (`using CmdStan`, the CmdStan extension):
 
   | Function | Does | Replaces (Stan.jl v10) |
   |---|---|---|
   | `posterior_df(fit)` | draws as a DataFrame, one column per variable element, no `chain`/`draw`/`__` columns | `read_samples(m, :dataframe)` |
   | `posterior_df(q)` | the draws of a `quap` result | `sample(qm)` |
   | `fit_summary(fit, [:a, :b])` | `stansummary` rows for those variables (`:b` selects `b[1]`, `b[2]`, …) | `describe(m, [:a, :b])` |
-  | `summary_value(ms, :a, :mean)` | one statistic for one parameter from a `fit_summary`/`model_summary` table | `ms[:a, :mean]` |
   | `distr(q)` | `Normal` (one parameter) or `MvNormal` from a `quap` result | `qm.distr` |
-  | `notebook_layout(; left, right)` | the page-width `<style>` cell | the `html"<style>…"` cell |
+  | `loglik(fit)` | the pointwise log likelihood from the `log_lik` columns, for `compare_models` | |
+
+  Without CmdStan.jl, calling `compare_with_stan` or `fit_summary` gives a `MethodError`
+  that says to load it.
 
 * Re-exported: DynamicHMC.jl, TransformVariables.jl, LogDensityProblems.jl,
-  TransformedLogDensities.jl, CmdStan.jl, CSV, DataFrames, Distributions, StatsBase, Statistics, Random, LinearAlgebra,
+  TransformedLogDensities.jl, CSV, DataFrames, Distributions, StatsBase, Statistics, Random, LinearAlgebra,
   NamedArrays, KernelDensity, LaTeXStrings and Graphs.
 
 Through package extensions, once the other packages are loaded:
@@ -90,7 +101,7 @@ Through package extensions, once the other packages are loaded:
 | Load | Adds |
 |---|---|
 | Makie (or CairoMakie) | `trankplot`, `plot_chains`, `pairplot`, `plot_model_coef`, `getellipsepoints` |
-| Makie, with CmdStan.jl results | `plot_model_coef([fit1, fit2], [:a, :b])` for a vector of `StanResult`s |
+| Makie and CmdStan | `plot_model_coef([fit1, fit2], [:a, :b])` for a vector of `StanResult`s |
 | CausalInference | `adjustment_sets`, `implied_independencies`, `equivalent_dags` and `instrumental_variables`, as in R's `dagitty` |
 | CausalInference | `create_pcalg_gauss_dag`, `create_pcalg_cmi_dag`, `create_fci_dag`, `create_ges_dag`, `all_paths`, `skeleton_graph`, `to_gv`, and `dsep` / `backdoor_criterion` / `is_collider` / `list_backdoor_adjustment` methods for the DAG types |
 | GraphViz and CairoMakie | `gvplot`, `create_png_image` |
@@ -103,7 +114,7 @@ Stan's constraints:
 
 ```julia
 using CairoMakie
-using StatisticalRethinkingDHMCPlutoSupport     # also loads DynamicHMC.jl and CmdStan.jl
+using StatisticalRethinkingDHMCPlutoSupport     # also loads DynamicHMC.jl
 
 howell = CSV.read(sr_datadir("Howell1.csv"), DataFrame)
 adults = howell[howell.age .>= 18, :]

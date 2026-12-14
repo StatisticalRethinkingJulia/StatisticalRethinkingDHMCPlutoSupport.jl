@@ -13,11 +13,12 @@ packages a translated model needs, and adds `dhmc_sample`, `posterior_df`,
 approximation, as rethinking's `quap()`) and Stan-style log
 probability functions (`binomial_logit_lpmf`, …) on top of them.
 
-It also re-exports CmdStan.jl, so a notebook can run the Stan version of a
-model next to its translation (`posterior_df`, `fit_summary`, `distr`,
-`compare_posteriors`), and has the shared notebook code (`notebook_layout`). Plotting and
-causal-graph functions live in package extensions and become available once
-Makie/CairoMakie, CausalInference or GraphViz is loaded.
+It also has the shared notebook code (`notebook_layout`). Functions that need
+other packages live in package extensions and become available once that
+package is loaded: running the Stan version of a model next to its translation
+(`compare_with_stan`, `fit_summary`, and `posterior_df`, `distr` and `loglik` of
+CmdStan.jl results) needs `using CmdStan`; plotting needs Makie/CairoMakie and
+the causal-graph functions need CausalInference or GraphViz.
 """
 module StatisticalRethinkingDHMCPlutoSupport
 
@@ -26,7 +27,6 @@ using Reexport
 @reexport using CSV, DataFrames, Distributions
 @reexport using StatsBase, Statistics, Random, LinearAlgebra
 @reexport using NamedArrays, KernelDensity, LaTeXStrings, Graphs
-@reexport using CmdStan
 @reexport using DynamicHMC, LogDensityProblems, TransformVariables, TransformedLogDensities
 
 using PSIS: PSIS
@@ -77,9 +77,9 @@ include("rethinking/lppd.jl")
 include("rethinking/psis.jl")
 include("rethinking/sample_dataframe.jl")
 
-# Shared notebook code on top of CmdStan.jl
-include("stan/results.jl")
-include("stan/compare.jl")
+# Shared notebook code
+include("general/summary_value.jl")
+include("rethinking/compare_models.jl")
 include("notebook/layout.jl")
 
 # Translated models: sampling with DynamicHMC.jl and its results
@@ -100,7 +100,11 @@ include("plotting/stubs.jl")
 include("causal/dag_types.jl")
 include("causal/dag.jl")
 include("causal/stubs.jl")
-include("stan/plotting.jl")
+include("stan/stubs.jl")
+
+function __init__()
+    Base.Experimental.register_error_hint(cmdstan_error_hint, MethodError)
+end
 
 export
     default_figure_resolution,

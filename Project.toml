@@ -6,7 +6,6 @@ authors = ["Rob J Goedman <goedman@icloud.com>"]
 [deps]
 CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
 CategoricalArrays = "324d7699-5711-5eae-9e2f-1d82baa6b597"
-CmdStan = "593b3428-ca2f-500c-ae53-031589ec8ddd"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
@@ -35,12 +34,14 @@ TransformedLogDensities = "f9bc47f6-f3f8-4f3b-ab21-f8bc73906f26"
 [weakdeps]
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 CausalInference = "8e462317-f959-576b-b3c1-403f26cec956"
+CmdStan = "593b3428-ca2f-500c-ae53-031589ec8ddd"
 GraphViz = "f526b714-d49f-11e8-06ff-31ed36ee7ee0"
 Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
 MetaGraphs = "626554b9-1ddb-594c-aa3c-2596fe9399a5"
 
 [extensions]
 CausalInferenceExt = ["CausalInference", "MetaGraphs"]
+CmdStanExt = "CmdStan"
 GraphVizExt = ["GraphViz", "CairoMakie"]
 MakieExt = "Makie"
 
@@ -83,10 +84,11 @@ julia = "1.11"
 [extras]
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 CausalInference = "8e462317-f959-576b-b3c1-403f26cec956"
+CmdStan = "593b3428-ca2f-500c-ae53-031589ec8ddd"
 GraphViz = "f526b714-d49f-11e8-06ff-31ed36ee7ee0"
 Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
 MetaGraphs = "626554b9-1ddb-594c-aa3c-2596fe9399a5"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["CairoMakie", "CausalInference", "GraphViz", "Makie", "MetaGraphs", "Test"]
+test = ["CairoMakie", "CausalInference", "CmdStan", "GraphViz", "Makie", "MetaGraphs", "Test"]
