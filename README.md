@@ -59,6 +59,7 @@ Always available after `using StatisticalRethinkingDHMCPlutoSupport`:
   | `posterior_df(r)` | draws as a DataFrame with Stan-style column names (`mu`, `b.1`, `S.1.2`) | `posterior_df(fit)` |
   | `draws_array(r)` | draws × chains × parameter elements, e.g. for MCMCChains | |
   | `dhmc_summary(r)` | mean, sd, bulk ESS and R̂ per parameter element | `fit_summary(fit)` |
+  | `dhmc_summary(post)` | the same for a table of draws, including columns computed from them | |
   | `tree_summary(r)` | acceptance rate, tree depth, divergences | CmdStan's diagnostics |
   | `pointwise_loglik(f, r)`, `pointwise_loglik(f, q; draws, rng)` | draws × observations log likelihood, of a NUTS result `r` or of draws from a quadratic approximation `q`, for `compare_models`, `psisloo`, `waic` | `log_lik` in `generated quantities` |
   | `binomial_logit_lpmf`, `poisson_log_lpmf`, `categorical_logit_lpmf`, `neg_binomial_2_log_lpmf`, `ordered_logistic_lpmf` | numerically stable log probabilities on the scale of the linear predictor | the Stan functions of the same name |

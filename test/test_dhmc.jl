@@ -79,6 +79,14 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
         @test isfinite(ordered_logistic_lpmf(4, 50.0, c))
     end
 
+    @testset "dhmc_summary of a DataFrame" begin
+        rs = dhmc_sample(θ -> logpdf(Normal(1, 2), θ.mu), as((mu = asℝ,)); rng = Xoshiro(5))
+        ps = posterior_df(rs)
+        @test Matrix(dhmc_summary(ps)[:, 2:end]) ≈ Matrix(dhmc_summary(rs)[:, 2:end])
+        ps.two_mu = 2 .* ps.mu
+        @test dhmc_summary(ps).mean[2] ≈ 2 * dhmc_summary(rs).mean[1]
+    end
+
     @testset "OrderedVector" begin
         tord = as((c = OrderedVector(4),))
         xord = [0.3, -1.0, 0.2, 0.5]

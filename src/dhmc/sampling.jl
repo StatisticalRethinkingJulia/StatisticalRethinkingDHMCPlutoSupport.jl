@@ -91,6 +91,23 @@ function dhmc_summary(r::DHMCResult)
 end
 
 """
+    dhmc_summary(post::DataFrame; nchains = 4) -> DataFrame
+
+The same summary for a table of draws with the chains stacked, as
+`posterior_df(r)` returns it, so columns computed from the draws (transformed
+parameters, generated quantities) can be summarized too.
+"""
+function dhmc_summary(post::DataFrame; nchains::Integer = 4)
+    n = nrow(post) ÷ nchains
+    A = reshape(Matrix{Float64}(post), n, nchains, ncol(post))
+    res = ess_rhat(A)
+    DataFrame(parameters = names(post),
+              mean = vec(mean(A; dims = (1, 2))),
+              std = [std(vec(A[:, :, p])) for p in axes(A, 3)],
+              ess = res.ess, rhat = res.rhat)
+end
+
+"""
     tree_summary(r::DHMCResult)
 
 DynamicHMC's summary of the NUTS tree statistics (acceptance rate, tree
