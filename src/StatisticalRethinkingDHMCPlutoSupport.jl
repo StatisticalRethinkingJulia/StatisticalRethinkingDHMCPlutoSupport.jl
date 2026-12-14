@@ -87,6 +87,7 @@ include("dhmc/results.jl")
 include("dhmc/compare.jl")
 include("dhmc/lpmf.jl")
 include("dhmc/quap.jl")
+include("dhmc/regression.jl")
 
 # Internal utilities for the plotting extensions
 include("utilities/bin_vector.jl")
@@ -117,6 +118,8 @@ export
     DHMCQuap,
     dhmc_quap,
     quap_summary,
+    Regression,
+    transformation,
     dhmc_summary,
     tree_summary,
     compare_posteriors,

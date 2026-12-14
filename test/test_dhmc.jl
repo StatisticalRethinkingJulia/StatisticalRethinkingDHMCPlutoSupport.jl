@@ -98,6 +98,27 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
         @test size(A) == (500, 2, 4)
     end
 
+    @testset "Regression" begin
+        Random.seed!(5)
+        x1, x2 = randn(200), randn(200)
+        y = 0.3 .+ 0.8 .* x1 .- 0.5 .* x2 .+ 0.4 .* randn(200)
+        mreg = Regression(y, (b1 = x1, b2 = x2), 1.0, 1.0)
+        treg = transformation(mreg)
+        @test TransformVariables.dimension(treg) == 4
+        rreg = dhmc_sample(mreg, treg; ndraws = 500, rng = Xoshiro(5))
+        @test rreg.names == ["a", "b1", "b2", "sigma"]
+        sreg = dhmc_summary(rreg)
+        @test sreg.mean ≈ [0.3, 0.8, -0.5, 0.4] atol = 0.1
+        # The log density by hand
+        θ = (a = 0.1, b1 = 0.2, b2 = 0.3, sigma = 0.5)
+        lp = logpdf(Normal(0, 1), 0.1) + logpdf(Normal(0, 1), 0.2) + logpdf(Normal(0, 1), 0.3) +
+            logpdf(Exponential(1), 0.5) + sum(logpdf.(Normal.(0.1 .+ 0.2 .* x1 .+ 0.3 .* x2, 0.5), y))
+        @test mreg(θ) ≈ lp
+        # No outcome: the priors
+        preg = Regression(Float64[], (b = x1,), 0.2, 0.5)
+        @test preg((a = 0.0, b = 0.0, sigma = 1.0)) ≈ logpdf(Normal(0, 0.2), 0) + logpdf(Normal(0, 0.5), 0) + logpdf(Exponential(1), 1)
+    end
+
     if haskey(ENV, "CMDSTAN")
         @testset "Same posterior as Stan" begin
             stan_model = "
