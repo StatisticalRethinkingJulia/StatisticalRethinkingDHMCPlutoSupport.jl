@@ -53,7 +53,7 @@ Always available after `using StatisticalRethinkingDHMCPlutoSupport`:
 
   | Function | Does | Stan counterpart |
   |---|---|---|
-  | `dhmc_sample(model, t; ndraws, nchains, rng, warmup_stages, init)` | NUTS on a callable model with TransformVariables.jl transformation `t`, several chains | `stan(m, Sample(); data, init)` |
+  | `dhmc_sample(model, t; ndraws, nchains, rng, warmup_stages, init, ad)` | NUTS on a callable model with TransformVariables.jl transformation `t`, several chains; `ad = :ReverseDiff` (compiled tape) for models with hundreds of parameters | `stan(m, Sample(); data, init)` |
   | `dhmc_quap(model, t; init)` | quadratic approximation: posterior mode and covariance; `distr(q)`, `posterior_df(q; draws)`, `quap_summary(q)` | `quap(m; data, init)` |
   | `Regression(y, (b1 = x1, …), a_sd, b_sd)`, `transformation(m)` | a Gaussian linear regression model and its transformation; the priors can also be given as `Normal` distributions | the regressions of chapters 5 and 6 |
   | `posterior_df(r)` | draws as a DataFrame with Stan-style column names (`mu`, `b.1`, `S.1.2`) | `posterior_df(fit)` |

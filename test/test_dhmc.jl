@@ -79,6 +79,15 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
         @test isfinite(ordered_logistic_lpmf(4, 50.0, c))
     end
 
+    @testset "ReverseDiff" begin
+        y = [1.2, 0.3, -0.4, 2.1, 0.9]
+        mf(θ) = logpdf(Normal(0, 2), θ.mu) + logpdf(Exponential(1), θ.sigma) + sum(logpdf.(Normal(θ.mu, θ.sigma), y))
+        tf = as((mu = asℝ, sigma = asℝ₊))
+        rf = dhmc_summary(dhmc_sample(mf, tf; rng = Xoshiro(3)))
+        rr = dhmc_summary(dhmc_sample(mf, tf; rng = Xoshiro(3), ad = :ReverseDiff))
+        @test rr.mean ≈ rf.mean rtol = 0.05
+    end
+
     @testset "dhmc_summary of a DataFrame" begin
         rs = dhmc_sample(θ -> logpdf(Normal(1, 2), θ.mu), as((mu = asℝ,)); rng = Xoshiro(5))
         ps = posterior_df(rs)

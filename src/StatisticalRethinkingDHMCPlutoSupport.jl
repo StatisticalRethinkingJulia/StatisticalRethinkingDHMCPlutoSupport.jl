@@ -35,6 +35,7 @@ using SpecialFunctions: loggamma, logabsbinomial
 using LogDensityProblemsAD: ADgradient
 using MCMCDiagnosticTools: ess_rhat
 import ForwardDiff
+import ReverseDiff
 import Optim
 using CategoricalArrays: CategoricalArrays
 using DocStringExtensions: SIGNATURES

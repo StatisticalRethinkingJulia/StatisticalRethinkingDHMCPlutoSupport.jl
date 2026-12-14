@@ -29,12 +29,23 @@ the first chain of a model also includes Julia's compilation of its code.
 `init` is a NamedTuple of starting values for the parameters, as Stan's
 `init`; every chain starts there. By default DynamicHMC draws a random starting
 point on the unconstrained scale for each chain.
+
+`ad` is the automatic differentiation backend. The default, ForwardDiff, is
+fastest for models with up to a few dozen parameters. `ad = :ReverseDiff` uses
+ReverseDiff with a compiled tape, which is much faster for models with
+hundreds of parameters; a compiled tape is only valid when the log density has
+no `if`s or loops whose path depends on the parameter values.
 """
 function dhmc_sample(model, t; ndraws::Integer = 1000, nchains::Integer = 4,
         rng::AbstractRNG = Random.default_rng(), ad = :ForwardDiff,
         reporter = NoProgressReport(),
         warmup_stages = default_warmup_stages(), init = nothing)
-    ∇ℓ = ADgradient(ad, TransformedLogDensity(t, model))
+    ℓ = TransformedLogDensity(t, model)
+    # ReverseDiff with a compiled tape: much faster for models with many parameters,
+    # valid when the log density has no branches that depend on the parameter values
+    ∇ℓ = ad === :ReverseDiff ?
+        ADgradient(:ReverseDiff, ℓ; compile = Val(true), x = zeros(TransformVariables.dimension(t))) :
+        ADgradient(ad, ℓ)
     initialization = isnothing(init) ? () :
         (q = collect(Float64, TransformVariables.inverse(t, init)),)
     elapsed = Float64[]
