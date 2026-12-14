@@ -114,6 +114,11 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
         lp = logpdf(Normal(0, 1), 0.1) + logpdf(Normal(0, 1), 0.2) + logpdf(Normal(0, 1), 0.3) +
             logpdf(Exponential(1), 0.5) + sum(logpdf.(Normal.(0.1 .+ 0.2 .* x1 .+ 0.3 .* x2, 0.5), y))
         @test mreg(θ) ≈ lp
+        # Prior distributions instead of standard deviations
+        mreg2 = Regression(y, (b1 = x1, b2 = x2), Normal(10, 100), Normal(2, 10))
+        @test mreg2(θ) - mreg(θ) ≈ logpdf(Normal(10, 100), 0.1) - logpdf(Normal(0, 1), 0.1) +
+            logpdf(Normal(2, 10), 0.2) + logpdf(Normal(2, 10), 0.3) -
+            logpdf(Normal(0, 1), 0.2) - logpdf(Normal(0, 1), 0.3)
         # No outcome: the priors
         preg = Regression(Float64[], (b = x1,), 0.2, 0.5)
         @test preg((a = 0.0, b = 0.0, sigma = 1.0)) ≈ logpdf(Normal(0, 0.2), 0) + logpdf(Normal(0, 0.5), 0) + logpdf(Exponential(1), 1)
