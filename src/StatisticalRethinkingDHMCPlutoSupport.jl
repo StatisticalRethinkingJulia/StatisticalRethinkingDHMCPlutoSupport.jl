@@ -30,7 +30,7 @@ using Reexport
 @reexport using DynamicHMC, LogDensityProblems, TransformVariables, TransformedLogDensities
 
 using PSIS: PSIS
-using StatsFuns: logistic, logsumexp, log1pexp, softmax
+using StatsFuns: logistic, logsumexp, log1pexp, softmax, logaddexp, log1mexp
 using SpecialFunctions: loggamma, logabsbinomial
 using LogDensityProblemsAD: ADgradient
 using MCMCDiagnosticTools: ess_rhat
@@ -86,6 +86,7 @@ include("dhmc/sampling.jl")
 include("dhmc/results.jl")
 include("dhmc/compare.jl")
 include("dhmc/lpmf.jl")
+include("dhmc/ordered.jl")
 include("dhmc/quap.jl")
 include("dhmc/regression.jl")
 
@@ -107,6 +108,8 @@ export
     logsumexp,
     log1pexp,
     softmax,
+    logaddexp,
+    log1mexp,
     posterior_df,
     fit_summary,
     summary_value,
@@ -128,6 +131,9 @@ export
     pointwise_loglik,
     binomial_logit_lpmf,
     poisson_log_lpmf,
-    categorical_logit_lpmf
+    categorical_logit_lpmf,
+    neg_binomial_2_log_lpmf,
+    ordered_logistic_lpmf,
+    OrderedVector
 
 end # module

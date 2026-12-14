@@ -67,6 +67,26 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
             @test poisson_log_lpmf(k, eta) ≈ logpdf(Poisson(exp(eta)), k)
         end
         @test categorical_logit_lpmf(2, (0.3, -1.1, 0.0)) ≈ log(softmax([0.3, -1.1, 0.0])[2])
+        for (k, eta, phi) in [(0, 0.5, 2.0), (7, 2.1, 0.7), (40, 3.0, 15.0)]
+            mu = exp(eta)
+            @test neg_binomial_2_log_lpmf(k, eta, phi) ≈ logpdf(NegativeBinomial(phi, phi / (mu + phi)), k)
+        end
+        c = [-1.9, -1.2, -0.7, 0.3, 0.9, 1.8]
+        for eta in [-0.8, 0.0, 1.3]
+            p = diff([0.0; 1 .- logistic.(eta .- c); 1.0])
+            @test [ordered_logistic_lpmf(k, eta, c) for k in 1:7] ≈ log.(p)
+        end
+        @test isfinite(ordered_logistic_lpmf(4, 50.0, c))
+    end
+
+    @testset "OrderedVector" begin
+        tord = as((c = OrderedVector(4),))
+        xord = [0.3, -1.0, 0.2, 0.5]
+        yord = TransformVariables.transform(tord, xord).c
+        @test yord ≈ cumsum([0.3, exp(-1.0), exp(0.2), exp(0.5)])
+        @test TransformVariables.inverse(tord, (c = yord,)) ≈ xord
+        @test TransformVariables.transform_and_logjac(tord, xord)[2] ≈ -1.0 + 0.2 + 0.5
+        @test TransformVariables.dimension(tord) == 4
     end
 
     @testset "compare_posteriors" begin

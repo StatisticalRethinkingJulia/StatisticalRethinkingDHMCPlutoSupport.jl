@@ -61,7 +61,8 @@ Always available after `using StatisticalRethinkingDHMCPlutoSupport`:
   | `dhmc_summary(r)` | mean, sd, bulk ESS and R̂ per parameter element | `fit_summary(fit)` |
   | `tree_summary(r)` | acceptance rate, tree depth, divergences | CmdStan's diagnostics |
   | `pointwise_loglik(f, r)`, `pointwise_loglik(f, q; draws, rng)` | draws × observations log likelihood, of a NUTS result `r` or of draws from a quadratic approximation `q`, for `compare_models`, `psisloo`, `waic` | `log_lik` in `generated quantities` |
-  | `binomial_logit_lpmf`, `poisson_log_lpmf`, `categorical_logit_lpmf` | numerically stable log probabilities on the scale of the linear predictor | the Stan functions of the same name |
+  | `binomial_logit_lpmf`, `poisson_log_lpmf`, `categorical_logit_lpmf`, `neg_binomial_2_log_lpmf`, `ordered_logistic_lpmf` | numerically stable log probabilities on the scale of the linear predictor | the Stan functions of the same name |
+  | `OrderedVector(n)` | TransformVariables transformation to an increasing vector | Stan's `ordered[n]` |
   | `compare_posteriors(post, post_stan)` | means and sds of two posteriors side by side | |
   | `compare_with_stan(name, prog, data, post; method, params, kwargs...)` | compiles and runs the Stan program, compares with `post`; also returns the elapsed times (`dhmc_s`, `stan_s`, `stan_chains_s`, `stan_compile_s`) | |
   | `dhmc_elapsed(r)`, `dhmc_elapsed(post)` | elapsed time of a DynamicHMC run (kept as metadata of `posterior_df(r)`) | |
