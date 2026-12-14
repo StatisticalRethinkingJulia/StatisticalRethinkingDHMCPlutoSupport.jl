@@ -40,6 +40,15 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
     @test StatisticalRethinkingDHMCPlutoSupport.flat_names(θ0) isa Vector{String}
     q0 = dhmc_quap(θ -> logpdf(Normal(θ.a, 1), 0.5), as((a = asℝ, b = as(Vector, 0))))
     @test q0.names == ["a"]
+
+    # pointwise log likelihood of quap draws, with a vector parameter
+    yq = [0.1, 0.5, 2.1, 1.9]; gq = [1, 1, 2, 2]
+    mq(θ) = sum(logpdf.(Normal.(θ.a[gq], θ.sigma), yq)) + sum(logpdf.(Normal(0, 5), θ.a)) + logpdf(Exponential(1), θ.sigma)
+    qq = dhmc_quap(mq, as((a = as(Vector, 2), sigma = asℝ₊)))
+    llq = pointwise_loglik(θ -> logpdf.(Normal.(θ.a[gq], θ.sigma), yq), qq; draws = 100, rng = Xoshiro(3))
+    pq = posterior_df(qq; draws = 100, rng = Xoshiro(3))
+    @test size(llq) == (100, 4)
+    @test llq[7, 3] ≈ logpdf(Normal(pq[7, "a.2"], pq[7, "sigma"]), yq[3])
     @test q0.mode[1] ≈ 0.5 atol = 1e-6
 
     @testset "pointwise_loglik" begin

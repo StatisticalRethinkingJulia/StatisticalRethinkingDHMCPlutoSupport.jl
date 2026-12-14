@@ -114,3 +114,38 @@ function Base.show(io::IO, ::MIME"text/plain", q::DHMCQuap)
     println(io, "Quadratic approximation", q.converged ? "" : " (optimizer did not converge)")
     show(io, MIME"text/plain"(), quap_summary(q); summary = false, eltypes = false)
 end
+
+# The NamedTuple of `template`'s shape with the values of the flat vector `v`
+# (in the order of `flat_names`: column-major within an array).
+function unflatten(template::NamedTuple, v::AbstractVector)
+    i = Ref(0)
+    vals = map(values(template)) do x
+        if x isa Real
+            i[] += 1
+            v[i[]]
+        else
+            n = length(x)
+            y = reshape(v[i[] + 1:i[] + n], size(x))
+            i[] += n
+            y
+        end
+    end
+    NamedTuple{keys(template)}(vals)
+end
+
+"""
+    pointwise_loglik(f, q::DHMCQuap; draws = 4000, rng = Random.default_rng()) -> Matrix{Float64}
+
+The pointwise log likelihood, draws × observations, for `draws` draws from the
+quadratic approximation `q` (as `posterior_df(q; draws, rng)`): row `s` is
+`f(θ)`, with `θ` the NamedTuple of parameters of draw `s`. As rethinking's
+`WAIC` and `PSIS` of a `quap` fit. The result can be passed to
+`compare_models`, `psisloo` and `waic`.
+"""
+function pointwise_loglik(f, q::DHMCQuap; draws::Integer = 4000, rng = Random.default_rng())
+    X = Matrix(posterior_df(q; draws, rng))
+    template = TransformVariables.transform(q.transformation,
+        zeros(TransformVariables.dimension(q.transformation)))
+    rows = [f(unflatten(template, X[s, :])) for s in axes(X, 1)]
+    Matrix{Float64}(permutedims(reduce(hcat, rows)))
+end
