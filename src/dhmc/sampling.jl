@@ -2,12 +2,14 @@
 
 """
 The result of [`dhmc_sample`](@ref): the transformation, the parameter names
-in Stan's column order and one DynamicHMC result per chain.
+in Stan's column order, one DynamicHMC result per chain and the elapsed time
+of each chain in seconds (warmup included).
 """
 struct DHMCResult{T,R}
     transformation::T
     names::Vector{String}
     chains::Vector{R}
+    elapsed::Vector{Float64}
 end
 
 """
@@ -20,7 +22,9 @@ parameters) with DynamicHMC's NUTS, using transformation `t` for the
 constraints. The Jacobian of `t` is added by `TransformedLogDensity`, so the
 model itself is written on the constrained scale, as in Stan.
 
-Chains run one after another; `ndraws` is per chain, after warmup.
+Chains run one after another; `ndraws` is per chain, after warmup. The
+elapsed time of each chain is kept in `elapsed` (see [`dhmc_elapsed`](@ref));
+the first chain of a model also includes Julia's compilation of its code.
 
 `init` is a NamedTuple of starting values for the parameters, as Stan's
 `init`; every chain starts there. By default DynamicHMC draws a random starting
@@ -33,11 +37,16 @@ function dhmc_sample(model, t; ndraws::Integer = 1000, nchains::Integer = 4,
     ∇ℓ = ADgradient(ad, TransformedLogDensity(t, model))
     initialization = isnothing(init) ? () :
         (q = collect(Float64, TransformVariables.inverse(t, init)),)
-    chains = [mcmc_with_warmup(rng, ∇ℓ, ndraws; reporter, warmup_stages, initialization)
-              for _ in 1:nchains]
+    elapsed = Float64[]
+    chains = map(1:nchains) do _
+        t0 = time_ns()
+        ch = mcmc_with_warmup(rng, ∇ℓ, ndraws; reporter, warmup_stages, initialization)
+        push!(elapsed, (time_ns() - t0) / 1e9)
+        ch
+    end
     x = first(chains).posterior_matrix[:, 1]
     names = flat_names(TransformVariables.transform(t, x))
-    DHMCResult(t, names, chains)
+    DHMCResult(t, names, chains, elapsed)
 end
 
 # Stan-style column names: "mu", "b.1", "S.1.2" (column-major, like CmdStan).
@@ -90,3 +99,15 @@ depth, divergences), over all chains.
 tree_summary(r::DHMCResult) =
     DynamicHMC.Diagnostics.summarize_tree_statistics(
         reduce(vcat, [ch.tree_statistics for ch in r.chains]))
+
+"""
+    dhmc_elapsed(r::DHMCResult) -> Float64
+    dhmc_elapsed(post::DataFrame) -> Union{Float64, Missing}
+
+The elapsed time in seconds of all chains of a DynamicHMC run (they run one
+after another). `posterior_df(r)` keeps it as the metadata `"dhmc_elapsed"`
+of the DataFrame, so it can be found from the draws; `missing` for a DataFrame
+without it, e.g. draws from a prior or a quadratic approximation.
+"""
+dhmc_elapsed(r::DHMCResult) = sum(r.elapsed)
+dhmc_elapsed(post::DataFrame) = metadata(post, "dhmc_elapsed", missing)

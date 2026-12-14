@@ -55,3 +55,36 @@ end
 export
     loglik,
     compare_models
+
+"""
+    compare_with_stan(name, prog, data, post; method = Sample(),
+                      params = Symbol.(names(post)), kwargs...)
+        -> (comparison, timing, fit, model)
+
+Compile the Stan program `prog` and run it with CmdStan.jl (`kwargs` go to
+`stan`, e.g. `seed` or `init`), then compare its posterior with the DynamicHMC
+draws `post` (see [`compare_posteriors`](@ref)).
+
+* `comparison`: the `compare_posteriors` table, with a first column `model = name`.
+* `timing`: a NamedTuple of elapsed seconds, a row of a timing table:
+  * `dhmc_s`: the DynamicHMC run, chains one after another (`dhmc_elapsed(post)`;
+    `missing` when `post` has no time, e.g. draws from a quadratic approximation).
+  * `stan_s`: the CmdStan run, chains in parallel.
+  * `stan_chains_s`: Stan's own time of the chains (warmup and sampling), summed:
+    the time the chains would take one after another, as `dhmc_s`.
+  * `stan_compile_s`: compiling the Stan program; close to 0 when CmdStan.jl
+    reuses an executable it built earlier.
+* `fit`: the CmdStan.jl result; `model`: the compiled `StanModel`.
+"""
+function compare_with_stan(name::AbstractString, prog::AbstractString, data, post::DataFrame;
+        method = Sample(), params = Symbol.(names(post)), kwargs...)
+    stan_name = replace(name, r"[^A-Za-z0-9_]" => "_") * "s"
+    compile_s = @elapsed sm = StanModel(stan_name, prog)
+    stan_s = @elapsed fit = stan(sm, method; data, kwargs...)
+    comparison = insertcols!(compare_posteriors(post, posterior_df(fit), params), 1, :model => name)
+    chains_s = sum(t -> get(t, "Total", get(t, "Warm-up", 0.0) + get(t, "Sampling", 0.0)),
+        stan_metadata(fit).timing; init = 0.0)
+    timing = (model = String(name), dhmc_s = dhmc_elapsed(post), stan_s = stan_s,
+        stan_chains_s = chains_s, stan_compile_s = compile_s)
+    (; comparison, timing, fit, model = sm)
+end

@@ -123,6 +123,8 @@ export
     dhmc_summary,
     tree_summary,
     compare_posteriors,
+    compare_with_stan,
+    dhmc_elapsed,
     pointwise_loglik,
     binomial_logit_lpmf,
     poisson_log_lpmf,

@@ -63,6 +63,8 @@ Always available after `using StatisticalRethinkingDHMCPlutoSupport`:
   | `pointwise_loglik(f, r)` | draws × observations log likelihood for `compare_models`, `psisloo`, `waic` | `log_lik` in `generated quantities` |
   | `binomial_logit_lpmf`, `poisson_log_lpmf`, `categorical_logit_lpmf` | numerically stable log probabilities on the scale of the linear predictor | the Stan functions of the same name |
   | `compare_posteriors(post, post_stan)` | means and sds of two posteriors side by side | |
+  | `compare_with_stan(name, prog, data, post; method, params, kwargs...)` | compiles and runs the Stan program, compares with `post`; also returns the elapsed times (`dhmc_s`, `stan_s`, `stan_chains_s`, `stan_compile_s`) | |
+  | `dhmc_elapsed(r)`, `dhmc_elapsed(post)` | elapsed time of a DynamicHMC run (kept as metadata of `posterior_df(r)`) | |
 
   Also exported: `logsumexp`, `log1pexp` and `softmax` (from StatsFuns).
 

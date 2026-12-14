@@ -19,6 +19,13 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
     @test mean(post.mu) ≈ 3 atol = 0.5
     @test all(post.sigma .> 0)
 
+    # elapsed time per chain, kept with the draws
+    @test length(r.elapsed) == 2 && all(r.elapsed .> 0)
+    @test dhmc_elapsed(r) == sum(r.elapsed)
+    @test dhmc_elapsed(post) == dhmc_elapsed(r)
+    @test dhmc_elapsed(post[:, ["mu", "sigma"]]) == dhmc_elapsed(r)
+    @test ismissing(dhmc_elapsed(DataFrame(mu = [1.0])))
+
     s = dhmc_summary(r)
     @test s.parameters == names(post)
     @test all(s.rhat .< 1.05)
@@ -135,6 +142,15 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
                 data = (N = 50, y = m.y), seed = 1)
             c = compare_posteriors(posterior_df(dhmc_sample(m, t; rng = Xoshiro(2))), posterior_df(fit))
             @test all(abs.(c.z) .< 0.15)
+
+            post2 = posterior_df(dhmc_sample(m, t; rng = Xoshiro(2)))
+            res = compare_with_stan("m.test", stan_model, (N = 50, y = m.y), post2; seed = 1)
+            @test res.comparison.model == fill("m.test", 4)
+            @test all(abs.(res.comparison.z) .< 0.15)
+            @test res.timing.model == "m.test"
+            @test res.model isa StanModel
+            @test res.timing.dhmc_s == dhmc_elapsed(post2)
+            @test res.timing.stan_s > 0 && res.timing.stan_chains_s > 0 && res.timing.stan_compile_s >= 0
         end
     end
 end
