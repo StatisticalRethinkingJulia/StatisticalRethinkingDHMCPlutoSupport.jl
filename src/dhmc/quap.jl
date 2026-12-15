@@ -97,12 +97,8 @@ function posterior_df(q::DHMCQuap; draws::Integer = 4000, rng = Random.default_r
     DataFrame(X, q.names)
 end
 
-"""
-    quap_summary(q::DHMCQuap) -> DataFrame
-
-Mode, standard deviation and 89% interval of each parameter, as rethinking's
-`precis()` of a `quap()` result.
-"""
+# Mode, standard deviation and 89% interval of each parameter, as rethinking's
+# `precis()` of a `quap()` result: what `show` prints for a DHMCQuap.
 function quap_summary(q::DHMCQuap)
     sd = sqrt.(max.(0, [q.vcov[i, i] for i in eachindex(q.names)]))
     z = quantile(Normal(), 0.945)

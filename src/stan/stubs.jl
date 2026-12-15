@@ -1,21 +1,6 @@
-# Functions implemented in the CmdStan extension (ext/CmdStanExt.jl), loaded with
-# `using CmdStan`. Without CmdStan.jl they have no methods; an error hint (see
-# `cmdstan_error_hint`, registered in `__init__`) says to load it.
-
-"""
-    fit_summary(fit::StanResult, pars = nothing; kwargs...) -> DataFrame
-
-CmdStan's `stansummary` of `fit` as a `DataFrame`, restricted to `pars`
-(Symbols or Strings) when given. A name selects the scalar of that name and
-every element of a container (`:b` selects `"b[1]"`, `"b[2]"`, …). Names
-that are not in the summary are ignored. Keywords go to `stan_summary`
-(e.g. `percentiles = [5.5, 50, 94.5]`).
-
-Replaces v10's `describe(m, [:a, :b])`.
-
-Implemented in the CmdStan extension: needs `using CmdStan`.
-"""
-function fit_summary end
+# compare_with_stan is implemented in the CmdStan extension (ext/CmdStanExt.jl),
+# loaded with `using CmdStan`. Without CmdStan.jl it has no methods; an error hint
+# (see `cmdstan_error_hint`, registered in `__init__`) says to load it.
 
 """
     compare_with_stan(name, prog, data, post; method = Sample(),
@@ -41,7 +26,7 @@ Implemented in the CmdStan extension: needs `using CmdStan` and a CmdStan instal
 """
 function compare_with_stan end
 
-const CMDSTAN_FUNCTIONS = (:fit_summary, :compare_with_stan)
+const CMDSTAN_FUNCTIONS = (:compare_with_stan,)
 
 function cmdstan_error_hint(io, exc, argtypes, kwargs)
     f = exc.f

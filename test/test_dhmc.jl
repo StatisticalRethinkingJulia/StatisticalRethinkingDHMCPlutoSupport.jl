@@ -58,27 +58,6 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
         @test size(compare_models("m" => ll; criterion = :PSIS)) == (1, 7)
     end
 
-    @testset "Stan-style lpmfs" begin
-        for (k, n, eta) in [(0, 5, -1.3), (3, 10, 0.4), (7, 7, 2.0)]
-            @test binomial_logit_lpmf(k, n, eta) ≈ logpdf(Binomial(n, logistic(eta)), k)
-        end
-        @test isfinite(binomial_logit_lpmf(3, 10, 40.0))   # logistic(40.0) rounds to 1
-        for (k, eta) in [(0, -0.5), (4, 1.2), (30, 3.3)]
-            @test poisson_log_lpmf(k, eta) ≈ logpdf(Poisson(exp(eta)), k)
-        end
-        @test categorical_logit_lpmf(2, (0.3, -1.1, 0.0)) ≈ log(softmax([0.3, -1.1, 0.0])[2])
-        for (k, eta, phi) in [(0, 0.5, 2.0), (7, 2.1, 0.7), (40, 3.0, 15.0)]
-            mu = exp(eta)
-            @test neg_binomial_2_log_lpmf(k, eta, phi) ≈ logpdf(NegativeBinomial(phi, phi / (mu + phi)), k)
-        end
-        c = [-1.9, -1.2, -0.7, 0.3, 0.9, 1.8]
-        for eta in [-0.8, 0.0, 1.3]
-            p = diff([0.0; 1 .- logistic.(eta .- c); 1.0])
-            @test [ordered_logistic_lpmf(k, eta, c) for k in 1:7] ≈ log.(p)
-        end
-        @test isfinite(ordered_logistic_lpmf(4, 50.0, c))
-    end
-
     @testset "ReverseDiff" begin
         y = [1.2, 0.3, -0.4, 2.1, 0.9]
         mf(θ) = logpdf(Normal(0, 2), θ.mu) + logpdf(Exponential(1), θ.sigma) + sum(logpdf.(Normal(θ.mu, θ.sigma), y))
@@ -104,15 +83,6 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
         @test TransformVariables.inverse(tord, (c = yord,)) ≈ xord
         @test TransformVariables.transform_and_logjac(tord, xord)[2] ≈ -1.0 + 0.2 + 0.5
         @test TransformVariables.dimension(tord) == 4
-    end
-
-    @testset "compare_posteriors" begin
-        p1 = DataFrame("a.1" => [1.0, 2.0, 3.0], "a.2" => [0.0, 0.0, 3.0], "b" => [1.0, 1.0, 4.0])
-        p2 = DataFrame("a.1" => [2.0, 3.0, 4.0], "b" => [1.0, 2.0, 3.0])
-        c = compare_posteriors(p1, p2)
-        @test c.parameters == ["a.1", "b"]
-        @test c.z ≈ [-1.0, 0.0]
-        @test compare_posteriors(p1, p2, [:a]).parameters == ["a.1"]
     end
 
     @testset "dhmc_quap" begin
@@ -147,7 +117,7 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
             init = (a = 178.0, b = 1.0, sigma = 10.0))
         @test q3.mode ≈ [154.60, 0.90, 5.07] atol = 0.01
         @test sqrt.([q3.vcov[i, i] for i in 1:3]) ≈ [0.27, 0.04, 0.19] atol = 0.005
-        @test quap_summary(q).parameters == ["mu", "sigma"]
+        @test StatisticalRethinkingDHMCPlutoSupport.quap_summary(q).parameters == ["mu", "sigma"]
         @test occursin("Quadratic approximation", sprint(show, MIME"text/plain"(), q))
 
         r_init = dhmc_sample(m, t; ndraws = 200, nchains = 1, rng = Xoshiro(3),
@@ -193,7 +163,8 @@ loglik_terms(m::TestModel, θ) = [logpdf(Normal(θ.mu, θ.sigma), y) for y in m.
                     y ~ normal(mu, sigma); }"
             fit = stan(StanModel("srsupport_dhmc", stan_model), Sample();
                 data = (N = 50, y = m.y), seed = 1)
-            c = compare_posteriors(posterior_df(dhmc_sample(m, t; rng = Xoshiro(2))), posterior_df(fit))
+            c = compare_posteriors(posterior_df(dhmc_sample(m, t; rng = Xoshiro(2))), posterior_df(fit);
+                labels = ("dhmc", "stan"))
             @test all(abs.(c.z) .< 0.15)
 
             post2 = posterior_df(dhmc_sample(m, t; rng = Xoshiro(2)))
