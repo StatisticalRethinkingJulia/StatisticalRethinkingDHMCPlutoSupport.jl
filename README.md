@@ -12,7 +12,7 @@ Stan (through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl) v7) remains 
 check a translation against the original: CmdStan.jl is a weak dependency, loaded only
 when a notebook compares with Stan (`using CmdStan`).
 
-Since v0.2 this package re-exports
+This package re-exports
 [StatisticalRethinking.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinking.jl) v6,
 which holds the datasets and the functions the three notebook projects share (summaries,
 intervals, model comparison, the Stan-style lpmfs, plotting and causal-graph extensions).
