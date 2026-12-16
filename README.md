@@ -1,6 +1,7 @@
 # StatisticalRethinkingDHMCPlutoSupport.jl
 
 [![CI](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/actions/workflows/CI.yml)
+[![Coverage](https://codecov.io/gh/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl)
 
 The package the
 [StatisticalRethinkingDHMCPluto.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPluto.jl) notebooks
