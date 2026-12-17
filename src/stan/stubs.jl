@@ -9,7 +9,7 @@
 
 Compile the Stan program `prog` and run it with CmdStan.jl (`kwargs` go to
 `stan`, e.g. `seed` or `init`), then compare its posterior with the DynamicHMC
-draws `post` (see [`compare_posteriors`](@ref)).
+draws `post` (see [`compare_posteriors`](https://statisticalrethinkingjulia.github.io/StatisticalRethinking.jl/stable/functions/#StatisticalRethinking.compare_posteriors)).
 
 * `comparison`: the `compare_posteriors` table, with a first column `model = name`.
 * `timing`: a NamedTuple of elapsed seconds, a row of a timing table:
