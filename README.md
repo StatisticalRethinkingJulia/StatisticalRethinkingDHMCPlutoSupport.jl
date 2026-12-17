@@ -3,46 +3,22 @@
 [![CI](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/actions/workflows/CI.yml)
 [![Coverage](https://codecov.io/gh/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl)
 
-The package the
-[StatisticalRethinkingDHMCPluto.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPluto.jl) notebooks
-load. They work through *Statistical Rethinking* (2nd edition) with Pluto, using
-[DynamicHMC.jl](https://github.com/tpapp/DynamicHMC.jl) for the models. The models are
-translations of the Stan models in
-[StatisticalRethinkingCmdStanPluto.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingCmdStanPluto.jl);
-Stan (through [CmdStan.jl](https://github.com/StanJulia/CmdStan.jl) v7) remains available to
-check a translation against the original: CmdStan.jl is a weak dependency, loaded only
-when a notebook compares with Stan (`using CmdStan`).
+The support package of the [StatisticalRethinkingDHMCPluto.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPluto.jl) notebooks, which work through *Statistical Rethinking* (2nd edition) with [DynamicHMC.jl](https://github.com/tpapp/DynamicHMC.jl) and [Pluto](https://plutojl.org). It re-exports [StatisticalRethinking.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinking.jl) v6, the shared base of the three notebook projects (datasets via `sr_datadir`, summaries, intervals, model comparison, plotting and causal-graph extensions), and adds only the DynamicHMC.jl code.
 
-This package re-exports
-[StatisticalRethinking.jl](https://github.com/StatisticalRethinkingJulia/StatisticalRethinking.jl) v6,
-which holds the datasets and the functions the three notebook projects share (summaries,
-intervals, model comparison, the Stan-style lpmfs, plotting and causal-graph extensions).
-This package only adds the DynamicHMC.jl code.
+The notebook project installs this package for you (see [Running the notebooks](https://statisticalrethinkingjulia.github.io/StatisticalRethinking.jl/dev/#Running-the-notebooks)). The [StatisticalRethinking.jl documentation](https://statisticalrethinkingjulia.github.io/StatisticalRethinking.jl/dev/) describes the three projects and how the packages fit together.
 
 ## Installation
 
-The package is registered in Julia's General registry:
-
 ```julia
-using Pkg
-Pkg.add("StatisticalRethinkingDHMCPlutoSupport")
+julia> using Pkg
+julia> Pkg.add("StatisticalRethinkingDHMCPlutoSupport")
 ```
 
-The StatisticalRethinkingDHMCPluto notebooks use a clone in `~/.julia/dev`
-next to that project, which finds it there through `[sources]`:
-
-```
-$ cd ~/.julia/dev
-$ git clone https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl.git StatisticalRethinkingDHMCPlutoSupport
-```
-
-This package needs Julia 1.11 or later. Running the Stan version of a model also needs
-CmdStan.jl in the active environment, `using CmdStan`, and a CmdStan installation (≥ 2.40);
-see the CmdStan.jl README. The DynamicHMC.jl models need neither.
+Julia 1.11 or later. The DynamicHMC.jl models need nothing else. Only `compare_with_stan`, which runs the Stan version of a model to check a translation, needs CmdStan.jl (`using CmdStan`, a weak dependency that activates this package's CmdStan extension) and a CmdStan installation (≥ 2.40).
 
 ## Contents
 
-Everything StatisticalRethinking.jl exports (see its README), and on top of DynamicHMC.jl:
+Everything StatisticalRethinking.jl exports (see its [Functions](https://statisticalrethinkingjulia.github.io/StatisticalRethinking.jl/dev/functions/) page), and on top of DynamicHMC.jl:
 
 | Function | Does | Stan counterpart |
 |---|---|---|
@@ -110,17 +86,10 @@ fit = stan(m4_1, Sample(); data = (N = nrow(adults), height = adults.height))
 compare_posteriors(post, posterior_df(fit); labels = ("dhmc", "stan"))
 ```
 
-A DAG, as in chapter 6:
+## License
 
-```julia
-using CausalInference
+The code in this package is released under the [MIT License](LICENSE.md). The datasets come with StatisticalRethinking.jl and remain under the terms of their original sources.
 
-dag_6_1 = DAG("dag{ U [unobserved]; X -> Y; X <- U <- A -> C -> Y; U -> B <- C }")
-adjustment_sets(dag_6_1, :X, :Y)      # [[:A], [:C]]
-```
+## Questions and issues
 
-## Issues, comments and questions
-
-Please file issues, comments and questions
-[here](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/issues).
-Pull requests are also welcome.
+Please open an [issue](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/issues) for problems or questions. Pull requests are welcome.
