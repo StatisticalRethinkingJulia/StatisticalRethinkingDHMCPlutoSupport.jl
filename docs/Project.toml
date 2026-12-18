@@ -7,4 +7,5 @@ StatisticalRethinkingDHMCPlutoSupport = "3d5a432c-cef1-4174-bdfb-05b672dd7702"
 StatisticalRethinkingDHMCPlutoSupport = {path = ".."}
 
 [compat]
+CmdStan = "7"
 Documenter = "1"
