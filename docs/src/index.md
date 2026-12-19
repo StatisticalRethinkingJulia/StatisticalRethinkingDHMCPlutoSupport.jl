@@ -24,3 +24,7 @@ Julia 1.11 or later. The DynamicHMC.jl models need nothing else. Only `compare_w
 * [Contents](@ref): what the package exports, next to its Stan counterparts;
 * [Example](@ref): the first model of chapter 4;
 * [Functions](@ref): the docstrings of the package's own functions.
+
+## License
+
+The code in this package is released under the [MIT License](https://github.com/StatisticalRethinkingJulia/StatisticalRethinkingDHMCPlutoSupport.jl/blob/main/LICENSE.md). The datasets come with StatisticalRethinking.jl and remain under the terms of their original sources.
