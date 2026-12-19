@@ -3,9 +3,10 @@ CmdStan = "593b3428-ca2f-500c-ae53-031589ec8ddd"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 StatisticalRethinkingDHMCPlutoSupport = "3d5a432c-cef1-4174-bdfb-05b672dd7702"
 
-[sources]
-StatisticalRethinkingDHMCPlutoSupport = {path = ".."}
+[sources.StatisticalRethinkingDHMCPlutoSupport]
+path = ".."
 
 [compat]
 CmdStan = "7"
 Documenter = "1"
+StatisticalRethinkingDHMCPlutoSupport = "0.1"
